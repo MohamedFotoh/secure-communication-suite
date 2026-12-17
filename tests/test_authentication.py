@@ -70,3 +70,14 @@ class AuthenticationTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.service.register("alice", "new password", self.other_der)
         self.assertEqual(self.service.lookup(token, "alice"), self.public_der)
+
+    def test_unknown_and_wrong_password_run_scrypt_and_fail_identically(self):
+        self.service.register("alice", self.password, self.public_der)
+        messages = []
+        with patch("secure_suite.authentication.derive_key", wraps=derive_key) as derive:
+            for name in ("alice", "unknown"):
+                with self.assertRaises(AuthenticationError) as failure:
+                    self.service.login(name, "wrong password")
+                messages.append(str(failure.exception))
+            self.assertEqual(derive.call_count, 2)
+        self.assertEqual(messages[0], messages[1])
