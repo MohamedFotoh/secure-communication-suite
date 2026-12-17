@@ -162,6 +162,24 @@ class MessageTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             Envelope.from_json(wire.ljust(128 * 1024 + 1, b" "))
 
+    def test_wire_parser_rejects_invalid_types_alphabets_and_lengths(self):
+        wire = json.loads(self.sample.to_json())
+        cases = {
+            "v": [True, 1.0, "1", 2],
+            "sender": ["Alice", "a|b", "a\n", None],
+            "recipient": ["", "b" * 33, "ب"],
+            "message_id": ["a" * 31, "A" * 32, "z" * 32],
+            "key_id": ["b" * 63, "B" * 64],
+            "wrapped_key": [base64.b64encode(bytes(383)).decode("ascii")],
+            "nonce": [123, "AA==", wire["nonce"].rstrip("="), wire["nonce"] + "\n", "!" + wire["nonce"][1:]],
+            "tag": [base64.b64encode(bytes(17)).decode("ascii")],
+            "ciphertext": [base64.b64encode(bytes(n)).decode("ascii") for n in (32, 65_569)],
+        }
+        for name, variants in cases.items():
+            for index, invalid in enumerate(variants):
+                with self.subTest(field=name, variant=index), self.assertRaises(ValueError):
+                    Envelope.from_json(json.dumps(dict(wire, **{name: invalid})))
+
 
 if __name__ == "__main__":
     unittest.main()
