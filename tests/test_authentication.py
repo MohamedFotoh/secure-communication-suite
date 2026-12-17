@@ -119,3 +119,18 @@ class AuthenticationTests(unittest.TestCase):
             with self.assertRaises(AuthenticationError):
                 self.service.login("alice", "wrong")
         self.assertEqual(self.service.resolve(self.register_and_login()), "alice")
+
+    def test_lookup_requires_session_and_rotation_targets_session_owner_only(self):
+        token = self.register_and_login()
+        self.service.register("bob", "bob password", self.other_der)
+        with self.assertRaises(AuthenticationError):
+            self.service.lookup("expired", "alice")
+        self.assertEqual(self.service.lookup(token, "bob"), self.other_der)
+        with self.assertRaises(AuthenticationError):
+            self.service.replace_key(token, "bob password", self.other_der, expected_key_id=self.initial_id)
+        self.assertEqual(self.service.lookup(token, "alice"), self.public_der)
+        with self.assertRaises(ValueError):
+            self.service.replace_key(
+                token, self.password, self.initial.export_key(format="DER"), expected_key_id=self.initial_id
+            )
+        self.assertEqual(self.service.lookup(token, "alice"), self.public_der)
