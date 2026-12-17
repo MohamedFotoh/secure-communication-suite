@@ -1,0 +1,26 @@
+import math
+import unittest
+from unittest.mock import patch
+
+from Crypto.Cipher import PKCS1_OAEP
+from Crypto.Hash import SHA256
+from Crypto.PublicKey import RSA
+
+from secure_suite import block_cipher, hashing, public_key
+
+
+class BlockCipherTests(unittest.TestCase):
+    def test_wycheproof_aes_256_eax_vector(self):
+        # C2SP / Project Wycheproof, aes_eax_test.json, tcId 162.
+        # https://github.com/C2SP/wycheproof/blob/main/testvectors_v1/aes_eax_test.json
+        key = bytes.fromhex("7517c973a9de3614431e3198f4ddc0f8dc33862654649e9ff7838635bb278231")
+        nonce = bytes.fromhex("42f82085c08afd5b19a9491a79cd8119")
+        aad = bytes.fromhex("e9ee894ad5b0781d")
+        payload = bytes.fromhex("d17fbed25ad5f72477580b9e82a7b883")
+        ciphertext = bytes.fromhex("0b70b24253b2e1c3ef1165925b5c5e57")
+        tag = bytes.fromhex("45009a2a101877ed70e58f2e5910004f")
+
+        with patch.object(block_cipher, "get_random_bytes", return_value=nonce) as random_bytes:
+            self.assertEqual(block_cipher.encrypt(key, payload, aad), (nonce, ciphertext, tag))
+        random_bytes.assert_called_once_with(16)
+        self.assertEqual(block_cipher.decrypt(key, nonce, ciphertext, tag, aad), payload)
