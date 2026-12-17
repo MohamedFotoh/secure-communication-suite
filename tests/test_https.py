@@ -131,6 +131,20 @@ class HttpsRelayTests(unittest.TestCase):
             self.assertNotIn(envelope.message_id.encode(), body)
             self.assertEqual(client.inbox(self.bob), [envelope])
 
+    def test_bad_password_missing_and_revoked_sessions(self):
+        with local_relay(self.path) as client:
+            with self.assertRaises(AuthenticationError):
+                client.login("alice", "incorrect")
+            self.assertEqual(self.request(client, "GET", "/inbox")[0], 401)
+            client.logout(self.alice)
+            with self.assertRaises(AuthenticationError):
+                client.lookup(self.alice, "bob")
+            with self.assertRaises(AuthenticationError):
+                client.post(self.alice, self.seal())
+            with self.assertRaises(AuthenticationError):
+                client.inbox(self.alice)
+            self.assertEqual(client.inbox(self.bob), [])
+
 
 if __name__ == "__main__":
     unittest.main()
