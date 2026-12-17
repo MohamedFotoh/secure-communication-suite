@@ -57,3 +57,23 @@ class BlockCipherTests(unittest.TestCase):
             block_cipher.decrypt(bytes(32), bytes(16), b"", bytes(15), b"")
         with self.assertRaises(TypeError):
             block_cipher.encrypt(bytes(32), "not bytes", b"")
+
+
+class HashingTests(unittest.TestCase):
+    def test_nist_sha256_vectors(self):
+        # NIST, SHA-256 Examples, one-block and two-block messages.
+        # https://csrc.nist.gov/CSRC/media/Projects/Cryptographic-Standards-and-Guidelines/documents/examples/SHA256.pdf
+        examples = (
+            (b"abc", "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"),
+            (
+                b"abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq",
+                "248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1",
+            ),
+        )
+        for content, expected_hex in examples:
+            with self.subTest(content=content):
+                expected = bytes.fromhex(expected_hex)
+                self.assertEqual(hashing.digest(content), expected)
+                self.assertTrue(hashing.verify(content, expected))
+                self.assertFalse(hashing.verify(content + b" ", expected))
+                self.assertFalse(hashing.verify(content, expected[:-1]))
