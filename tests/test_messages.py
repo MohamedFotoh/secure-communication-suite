@@ -146,6 +146,16 @@ class MessageTests(unittest.TestCase):
         self.assertEqual(Envelope.from_json(encoded), sample)
         self.assertEqual(self.read(Envelope.from_json(encoded)), "Meet at 10")
 
+    def test_wire_parser_rejects_absent_extra_duplicate_and_non_object_json(self):
+        wire = json.loads(self.sample.to_json())
+        for name in wire:
+            with self.subTest(missing=name), self.assertRaises(ValueError):
+                Envelope.from_json(json.dumps({k: v for k, v in wire.items() if k != name}))
+        duplicate = '{"v":1,' + json.dumps(wire)[1:]
+        for raw in (json.dumps(dict(wire, surplus=0)), duplicate, "[]", "null", "{", b"\xff"):
+            with self.subTest(example=raw[:15]), self.assertRaises(ValueError):
+                Envelope.from_json(raw)
+
 
 if __name__ == "__main__":
     unittest.main()
