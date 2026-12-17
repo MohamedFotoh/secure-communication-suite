@@ -24,3 +24,13 @@ class BlockCipherTests(unittest.TestCase):
             self.assertEqual(block_cipher.encrypt(key, payload, aad), (nonce, ciphertext, tag))
         random_bytes.assert_called_once_with(16)
         self.assertEqual(block_cipher.decrypt(key, nonce, ciphertext, tag, aad), payload)
+
+    def test_fresh_key_and_nonce(self):
+        key = block_cipher.generate_key()
+        self.assertEqual(len(key), 32)
+        self.assertNotEqual(key, block_cipher.generate_key())
+        first = block_cipher.encrypt(key, b"same message", b"header")
+        second = block_cipher.encrypt(key, b"same message", b"header")
+        self.assertNotEqual(first[0], second[0])
+        self.assertEqual(len(first[0]), 16)
+        self.assertEqual(len(first[2]), 16)
