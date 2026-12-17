@@ -1,0 +1,93 @@
+import base64
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing, redirect_stderr, redirect_stdout
+from dataclasses import replace
+from http.client import HTTPSConnection
+from io import StringIO
+import json
+from pathlib import Path
+import shutil
+import socket
+import sqlite3
+import ssl
+from tempfile import TemporaryDirectory
+from threading import Barrier
+import unittest
+
+from secure_suite.authentication import AuthenticationError, KeyConflictError
+from secure_suite.messages import MAX_WIRE_BYTES, MessageError, open_message, seal_message
+from secure_suite.public_key import fingerprint, generate_keypair, load_public_der, unwrap_key
+from secure_suite.relay import DeliveryConflictError
+from secure_suite.transport import RelayClient, local_relay
+
+
+def public_der(private):
+    return private.public_key().export_key(format="DER")
+
+
+class HttpsRelayTests(unittest.TestCase):
+    password = "disposable-credential-marker"
+
+    @classmethod
+    def setUpClass(cls):
+        # Copy the registered accounts for each test to keep changes isolated.
+        folder = cls.enterClassContext(TemporaryDirectory())
+        cls.seed = Path(folder) / "seed.sqlite3"
+        cls.bob_key = generate_keypair()
+        cls.tokens = {}
+        cls.registration_log = StringIO()
+        with redirect_stdout(cls.registration_log), redirect_stderr(cls.registration_log):
+            with local_relay(cls.seed) as client:
+                for name in ("alice", "bob", "eve"):
+                    key = cls.bob_key if name == "bob" else generate_keypair()
+                    client.register(name, cls.password, public_der(key))
+                    cls.tokens[name] = client.login(name, cls.password)
+
+    def setUp(self):
+        folder = self.enterContext(TemporaryDirectory())
+        self.path = Path(folder) / "relay.sqlite3"
+        shutil.copy2(self.seed, self.path)
+        self.alice, self.bob, self.eve = (self.tokens[name] for name in ("alice", "bob", "eve"))
+
+    def seal(self, text="Meet at 10"):
+        return seal_message(text, "alice", "bob", self.bob_key.public_key(), fingerprint(self.bob_key))
+
+    def request(self, client, method, path, token=None, body=None, **headers):
+        if token is not None:
+            headers["Authorization"] = f"Bearer {token}"
+        if method == "POST":
+            headers["Content-Type"] = "application/json"
+        with closing(HTTPSConnection(client.host, client.port, context=client.context, timeout=5)) as conn:
+            conn.request(method, path, body=body, headers=headers)
+            response = conn.getresponse()
+            return response.status, response.read()
+
+    def test_verified_tls_13_rejects_wrong_hostname_untrusted_ca_and_downgrade(self):
+        with local_relay(self.path) as client:
+            address = (client.host, client.port)
+            self.assertTrue(client.context.check_hostname)
+            self.assertEqual(client.context.verify_mode, ssl.CERT_REQUIRED)
+            with socket.create_connection(address, timeout=5) as raw:
+                with client.context.wrap_socket(raw, server_hostname=client.host) as tls:
+                    self.assertEqual(tls.version(), "TLSv1.3")
+            with socket.create_connection(address, timeout=5) as raw:
+                with self.assertRaises(ssl.SSLCertVerificationError):
+                    client.context.wrap_socket(raw, server_hostname="wrong.invalid")
+
+            untrusted = ssl.create_default_context()
+            untrusted.minimum_version = ssl.TLSVersion.TLSv1_3
+            with self.assertRaises(ssl.SSLCertVerificationError):
+                RelayClient(*address, untrusted).resolve(self.alice)
+
+            older = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+            older.maximum_version = ssl.TLSVersion.TLSv1_2
+            for ca in client.context.get_ca_certs(binary_form=True):
+                older.load_verify_locations(cadata=ssl.DER_cert_to_PEM_cert(ca))
+            with socket.create_connection(address, timeout=5) as raw:
+                with self.assertRaises(ssl.SSLError):
+                    older.wrap_socket(raw, server_hostname=client.host)
+            self.assertEqual(client.resolve(self.alice), "alice")
+
+
+if __name__ == "__main__":
+    unittest.main()
