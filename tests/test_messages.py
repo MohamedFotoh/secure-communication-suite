@@ -1,0 +1,68 @@
+import base64
+from dataclasses import replace
+import hashlib
+import json
+import unittest
+
+from Crypto.Cipher import AES, PKCS1_OAEP
+from Crypto.Hash import SHA256
+
+from secure_suite.messages import Envelope, KeyPinError, MessageError, open_message, seal_message
+from secure_suite.public_key import fingerprint, generate_keypair
+
+
+def header_bytes(envelope):
+    fields = ("v1", envelope.sender, envelope.recipient, envelope.message_id, envelope.key_id)
+    return "|".join(fields).encode("ascii")
+
+
+def first_byte_changed(value):
+    return bytes([value[0] ^ 1]) + value[1:]
+
+
+class MessageTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.private = generate_keypair()
+        cls.public = cls.private.public_key()
+        cls.pin = fingerprint(cls.public)
+        cls.other_private = generate_keypair()
+        cls.sample = seal_message("Meet at 10", "alice", "bob", cls.public, cls.pin)
+
+    def seal(self, text):
+        return seal_message(text, "alice", "bob", self.public, self.pin)
+
+    def read(self, envelope):
+        return open_message(envelope, "bob", self.private)
+
+    def unwrap_with_reference_library(self, envelope):
+        return PKCS1_OAEP.new(self.private, hashAlgo=SHA256).decrypt(envelope.wrapped_key)
+
+    def with_authenticated_payload(self, payload):
+        # A valid tag isolates the inner digest and UTF-8 checks.
+        key = self.unwrap_with_reference_library(self.sample)
+        cipher = AES.new(key, AES.MODE_EAX)
+        cipher.update(header_bytes(self.sample))
+        ciphertext, tag = cipher.encrypt_and_digest(payload)
+        return replace(self.sample, nonce=cipher.nonce, ciphertext=ciphertext, tag=tag)
+
+    def test_example_message_decodes_with_independent_primitives(self):
+        envelope = self.sample
+        self.assertEqual((envelope.v, envelope.sender, envelope.recipient), (1, "alice", "bob"))
+        self.assertRegex(envelope.message_id, r"\A[0-9a-f]{32}\Z")
+        expected_pin = hashlib.sha256(self.public.export_key(format="DER")).hexdigest()
+        self.assertEqual(envelope.key_id, expected_pin)
+        self.assertEqual(len(envelope.wrapped_key), 384)
+        self.assertEqual(len(envelope.nonce), 16)
+        self.assertEqual(len(envelope.tag), 16)
+        self.assertEqual(len(envelope.ciphertext), 42)
+        key = self.unwrap_with_reference_library(envelope)
+        self.assertEqual(len(key), 32)
+        cipher = AES.new(key, AES.MODE_EAX, nonce=envelope.nonce)
+        cipher.update(header_bytes(envelope))
+        payload = cipher.decrypt_and_verify(envelope.ciphertext, envelope.tag)
+        self.assertEqual(payload, hashlib.sha256(b"Meet at 10").digest() + b"Meet at 10")
+
+
+if __name__ == "__main__":
+    unittest.main()
