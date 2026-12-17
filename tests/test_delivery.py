@@ -77,6 +77,9 @@ class DeliveryTests(unittest.TestCase):
                     for _ in range(2)]
             self.assertCountEqual([j.result() for j in jobs], [([], 0), ([Letter("alice", "new")], 0)])
 
+    def test_terminal_control_characters_are_escaped(self):
+        self.assertEqual(display_text("مرحبا 🔒\x1b[2J\n\u202e"), "مرحبا 🔒" + r"\x1b[2J\n\u202e")
+
 
 if __name__ == "__main__":
     unittest.main()
