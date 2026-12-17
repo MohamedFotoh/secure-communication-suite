@@ -163,3 +163,12 @@ class AuthenticationTests(unittest.TestCase):
             results = list(pool.map(rotate, [self.service, self.reopen()]))
         self.assertCountEqual(results, ["committed", "conflict"])
         self.assertEqual(self.reopen().lookup(token, "alice"), self.other_der)
+
+    def test_reject_changed_kdf_profile_and_inconsistent_directory_entry(self):
+        token = self.register_and_login()
+        with closing(sqlite3.connect(self.db_path)) as db, db:
+            db.execute("UPDATE accounts SET n = 1, public_der = ?", (self.other_der,))
+        with self.assertRaises(AuthenticationError):
+            self.service.login("alice", self.password)
+        with self.assertRaises(ValueError):
+            self.service.lookup(token, "alice")
