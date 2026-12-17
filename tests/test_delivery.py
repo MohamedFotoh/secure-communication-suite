@@ -45,6 +45,15 @@ class DeliveryTests(unittest.TestCase):
         self.assertEqual(attempts, [sent, sent])
         self.assertEqual(self.client.inbox(self.bob_token).count(sent), 1)
 
+    def test_no_retry_after_bad_certificate_or_missing_pin(self):
+        with patch.object(self.client, "post", side_effect=ssl.SSLCertVerificationError) as post:
+            with self.assertRaises(ssl.SSLCertVerificationError):
+                send(self.client, self.alice_token, self.alice, "bob", "test")
+            post.assert_called_once()
+            with self.assertRaises(KeyPinError):
+                send(self.client, self.bob_token, self.bob, "alice", "test")
+            post.assert_called_once()
+
 
 if __name__ == "__main__":
     unittest.main()
