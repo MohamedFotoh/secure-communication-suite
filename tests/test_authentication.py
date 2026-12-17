@@ -1,0 +1,56 @@
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
+import hashlib
+import os
+from pathlib import Path
+import sqlite3
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import patch
+
+from secure_suite.authentication import AuthenticationError, AuthService, KeyConflictError
+from secure_suite.kdf import derive_key
+from secure_suite.public_key import fingerprint, generate_keypair
+
+
+class AuthenticationTests(unittest.TestCase):
+    password = "distinctive account password 🔑"
+
+    @classmethod
+    def setUpClass(cls):
+        cls.initial = generate_keypair()
+        cls.public_der = cls.initial.public_key().export_key(format="DER")
+        cls.initial_id = fingerprint(cls.initial)
+        cls.other_der = generate_keypair().public_key().export_key(format="DER")
+
+    def setUp(self):
+        folder = TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.db_path = Path(folder.name) / "accounts.sqlite3"
+        self.now = 10_000.0
+        self.service = self.reopen()
+
+    def reopen(self):
+        return AuthService(self.db_path, clock=lambda: self.now)
+
+    def register_and_login(self):
+        self.service.register("alice", self.password, self.public_der)
+        return self.service.login("alice", self.password)
+
+    def test_credentials_and_tokens_are_hashed_and_salted_on_disk(self):
+        token = self.register_and_login()
+        self.service.register("bob", self.password, self.other_der)
+        with closing(sqlite3.connect(self.db_path)) as db:
+            rows = db.execute("SELECT salt, verifier, version, n, r, p FROM accounts").fetchall()
+            token_hash, expires = db.execute("SELECT token_hash, expires_at FROM sessions").fetchone()
+        self.assertNotEqual(rows[0][0], rows[1][0])
+        self.assertNotEqual(rows[0][1], rows[1][1])
+        for salt, verifier, version, n, r, p in rows:
+            self.assertEqual((len(salt), len(verifier), version, n, r, p), (16, 32, 1, 2**17, 8, 1))
+        self.assertEqual(token_hash, hashlib.sha256(token.encode("ascii")).digest())
+        self.assertEqual(expires, self.now + 1800)
+        data = self.db_path.read_bytes()
+        for secret in (self.password.encode(), token.encode(), self.initial.export_key(format="DER")):
+            self.assertNotIn(secret, data)
+        if os.name == "posix":
+            self.assertEqual(self.db_path.stat().st_mode & 0o777, 0o600)
