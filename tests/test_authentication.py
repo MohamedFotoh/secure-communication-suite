@@ -98,3 +98,18 @@ class AuthenticationTests(unittest.TestCase):
             self.service.lookup(second, "alice")
         with self.assertRaises(AuthenticationError):
             self.service.replace_key(second, self.password, self.other_der, expected_key_id=self.initial_id)
+
+    def test_failed_login_and_rotation_share_a_durable_limit(self):
+        token = self.register_and_login()
+        with self.assertRaises(AuthenticationError):
+            self.service.replace_key(token, "bad", self.other_der, expected_key_id=self.initial_id)
+        for _ in range(4):
+            with self.assertRaises(AuthenticationError):
+                self.service.login("alice", "wrong")
+        with self.assertRaises(AuthenticationError):
+            self.reopen().login("alice", self.password)
+        with self.assertRaises(AuthenticationError):
+            self.reopen().replace_key(token, self.password, self.other_der, expected_key_id=self.initial_id)
+        self.assertEqual(self.service.lookup(token, "alice"), self.public_der)
+        self.now += 60
+        self.assertEqual(self.service.resolve(self.service.login("alice", self.password)), "alice")
