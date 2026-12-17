@@ -144,3 +144,16 @@ class PublicKeyTests(unittest.TestCase):
         expected = SHA256.new(self.public.export_key(format="DER")).hexdigest()
         self.assertEqual(public_key.fingerprint(self.private), expected)
         self.assertEqual(public_key.fingerprint(RSA.import_key(self.public.export_key())), expected)
+
+    def test_reject_wrong_rsa_size_exponent_or_key_direction(self):
+        bad_keys = (
+            RSA.generate(1024).public_key(),
+            RSA.construct((self.public.n, 3)),
+            self.private,
+        )
+        for key in bad_keys:
+            with self.subTest(bits=key.size_in_bits(), e=key.e, private=key.has_private()):
+                with self.assertRaises(ValueError):
+                    public_key.wrap_key(key, bytes(32))
+        with self.assertRaises(ValueError):
+            public_key.unwrap_key(self.public, bytes(384))
