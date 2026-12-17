@@ -114,6 +114,24 @@ class KeyVaultTests(unittest.TestCase):
         restored = KeyVault(self.profile).unlock(self.first_id, self.passphrase)
         self.assertEqual(fingerprint(restored), self.first_id)
 
+    def test_publication_refusal_rolls_back_only_the_new_key(self):
+        self.vault.backup(self.first_id, self.copy)
+        replacement = self.vault.unlock(self.second_id, self.passphrase)
+        candidate = self.profile / "keys" / f"{self.second_id}.vault"
+        with patch("secure_suite.key_management.public_key.generate_keypair", return_value=replacement):
+            with self.assertRaisesRegex(ValueError, "stale key"):
+                with self.client.pending_key(self.passphrase) as proposed:
+                    self.assertEqual(proposed, self.second)
+                    self.assertTrue(candidate.exists())
+                    raise ValueError("stale key")
+            self.assertFalse(candidate.exists())
+            self.assertEqual(self.copy.read_bytes(), self.original)
+            with self.assertRaises(OSError):
+                with self.client.pending_key(self.passphrase):
+                    raise OSError("uncertain publication")
+            self.assertTrue(candidate.exists())
+            self.assertEqual(self.copy.read_bytes(), self.original)
+
 
 if __name__ == "__main__":
     unittest.main()
