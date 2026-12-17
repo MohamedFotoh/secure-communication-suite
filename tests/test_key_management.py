@@ -92,6 +92,20 @@ class KeyVaultTests(unittest.TestCase):
                 self.client.unlock(self.first_id, self.passphrase)
             derive.assert_not_called()
 
+    def test_valid_tag_over_another_private_key_still_fails_identity_check(self):
+        other = self.vault.unlock(self.second_id, self.passphrase)
+        salt = os.urandom(16)
+        cipher = AES.new(derive_reference_key(self.passphrase, salt), AES.MODE_EAX)
+        cipher.update(f"vault1|{self.first_id}".encode("ascii"))
+        ciphertext, tag = cipher.encrypt_and_digest(other.export_key(format="DER", pkcs=8))
+        header = struct.pack(
+            ">B32s16s16s16sH", 1, bytes.fromhex(self.first_id), salt, cipher.nonce, tag, len(ciphertext)
+        )
+        self.copy.write_bytes(header + ciphertext)
+        self.copy.chmod(0o600)
+        with self.assertRaises(VaultError):
+            self.client.unlock(self.first_id, self.passphrase)
+
 
 if __name__ == "__main__":
     unittest.main()
