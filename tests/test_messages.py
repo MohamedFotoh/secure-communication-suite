@@ -126,6 +126,12 @@ class MessageTests(unittest.TestCase):
             errors.append(str(failure.exception))
         self.assertEqual(len(set(errors)), 1)
 
+    def test_valid_tag_and_digest_cannot_make_invalid_utf8_displayable(self):
+        invalid_utf8 = b"\xff\xc0"
+        payload = hashlib.sha256(invalid_utf8).digest() + invalid_utf8
+        with self.assertRaises(MessageError):
+            self.read(self.with_authenticated_payload(payload))
+
 
 if __name__ == "__main__":
     unittest.main()
