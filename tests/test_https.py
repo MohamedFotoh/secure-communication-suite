@@ -115,6 +115,22 @@ class HttpsRelayTests(unittest.TestCase):
             self.assertFalse(secret in storage, "Secret present in relay database")
             self.assertFalse(secret in console, "Secret present in relay console output")
 
+    def test_forged_sender_and_third_party_inbox(self):
+        envelope = self.seal()
+        with local_relay(self.path) as client:
+            with self.assertRaises(AuthenticationError):
+                client.post(self.eve, envelope)
+            self.assertEqual(client.inbox(self.bob), [])
+            self.assertTrue(client.post(self.alice, envelope))
+            with self.assertRaises(AuthenticationError):
+                client.post(self.eve, envelope)
+            self.assertEqual(client.inbox(self.eve), [])
+            self.assertEqual(client.inbox(self.alice), [])
+            status, body = self.request(client, "GET", "/inbox?recipient=bob", self.eve)
+            self.assertEqual(status, 404)
+            self.assertNotIn(envelope.message_id.encode(), body)
+            self.assertEqual(client.inbox(self.bob), [envelope])
+
 
 if __name__ == "__main__":
     unittest.main()
