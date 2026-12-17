@@ -73,6 +73,12 @@ class MessageTests(unittest.TestCase):
             with self.subTest(characters=len(text)), self.assertRaises(ValueError):
                 self.seal(text)
 
+    def test_repeated_sends_use_independent_keys_nonces_and_ids(self):
+        envelopes = [self.seal("again") for _ in range(3)]
+        self.assertEqual(len({e.message_id for e in envelopes}), 3)
+        self.assertEqual(len({e.nonce for e in envelopes}), 3)
+        self.assertEqual(len({self.unwrap_with_reference_library(e) for e in envelopes}), 3)
+
 
 if __name__ == "__main__":
     unittest.main()
