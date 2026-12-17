@@ -172,6 +172,23 @@ class KeyVaultTests(unittest.TestCase):
         with self.assertRaises(KeyPinError):
             self.client.trusted_key("bob", self.first)
 
+    @unittest.skipUnless(os.name == "posix", "POSIX permissions")
+    def test_private_permissions_and_symlink_rejection(self):
+        self.vault.backup(self.first_id, self.profile / "safe.vault")
+        self.client.confirm("bob", self.first, self.first_id)
+        for folder in (self.profile, self.profile / "pins", self.owner / "keys"):
+            self.assertEqual(stat.S_IMODE(folder.stat().st_mode), 0o700)
+        for file in (self.record, self.profile / "safe.vault", self.profile / "pins" / "user-bob.sha256"):
+            self.assertEqual(stat.S_IMODE(file.stat().st_mode), 0o600)
+        self.vault.backup(self.first_id, self.copy)
+        self.copy.chmod(0o644)
+        with self.assertRaises(VaultError):
+            self.client.unlock(self.first_id, self.passphrase)
+        self.copy.unlink()
+        self.copy.symlink_to(self.record)
+        with self.assertRaises(VaultError):
+            self.client.unlock(self.first_id, self.passphrase)
+
 
 if __name__ == "__main__":
     unittest.main()
