@@ -1,0 +1,100 @@
+Secure Communication Suite
+Test results for 17 December 2026
+
+All 58 automated tests passed on each version of Python. The tests used
+separate virtual environments on macOS 14.6.1 (Apple silicon). Both passed
+pip check with PyCryptodome 3.23.0, cryptography 51.0.1, cffi 2.1.1 and
+pycparser 3.12. Test timings include RSA key generation and may vary.
+
+Run the tests in the project environment with this command
+
+    python -B -W error::ResourceWarning -m unittest discover -s tests -v
+
+Python 3.12.16, OpenSSL 3.5.10, SQLite 3.55.0
+Ran 58 tests in 69.631s
+
+OK
+
+Python 3.13.0, OpenSSL 3.0.15, SQLite 3.45.3
+Ran 58 tests in 73.315s
+
+OK
+
+The report records the original 15 December runs for comparison.
+Both passed all 58 cases, in 65.378 s on 3.12 and 69.706 s on 3.13.
+
+Interactive checks
+
+Separate Terminal sessions used temporary accounts to check registration,
+a rejected password, fingerprint comparison, encrypted backups, Unicode
+delivery, a failed unlock followed by a successful read, and inbox history
+after restarting. After key rotation, sending paused until the new fingerprint
+was confirmed. Both messages could then be read. No test sessions were
+left signed in. These checks were separate from the automated tests.
+
+Individual results on Python 3.13
+Python 3.12 produced the same case names and outcomes.
+
+test_absolute_expiry_and_logout_survive_restart (test_authentication.AuthenticationTests.test_absolute_expiry_and_logout_survive_restart) ... ok
+test_concurrent_rotation_has_one_winner (test_authentication.AuthenticationTests.test_concurrent_rotation_has_one_winner) ... ok
+test_credentials_and_tokens_are_hashed_and_salted_on_disk (test_authentication.AuthenticationTests.test_credentials_and_tokens_are_hashed_and_salted_on_disk) ... ok
+test_expiry_during_reauthentication_cancels_replacement (test_authentication.AuthenticationTests.test_expiry_during_reauthentication_cancels_replacement) ... ok
+test_failed_login_and_rotation_share_a_durable_limit (test_authentication.AuthenticationTests.test_failed_login_and_rotation_share_a_durable_limit) ... ok
+test_lookup_requires_session_and_rotation_targets_session_owner_only (test_authentication.AuthenticationTests.test_lookup_requires_session_and_rotation_targets_session_owner_only) ... ok
+test_new_registration_resets_failures_before_account_creation (test_authentication.AuthenticationTests.test_new_registration_resets_failures_before_account_creation) ... ok
+test_reject_changed_kdf_profile_and_inconsistent_directory_entry (test_authentication.AuthenticationTests.test_reject_changed_kdf_profile_and_inconsistent_directory_entry) ... ok
+test_reject_invalid_or_duplicate_registration_and_private_key_upload (test_authentication.AuthenticationTests.test_reject_invalid_or_duplicate_registration_and_private_key_upload) ... ok
+test_unknown_and_wrong_password_run_scrypt_and_fail_identically (test_authentication.AuthenticationTests.test_unknown_and_wrong_password_run_scrypt_and_fail_identically) ... ok
+test_failed_opens_preserve_unread_and_other_messages_still_open (test_delivery.DeliveryTests.test_failed_opens_preserve_unread_and_other_messages_still_open) ... ok
+test_no_retry_after_bad_certificate_or_missing_pin (test_delivery.DeliveryTests.test_no_retry_after_bad_certificate_or_missing_pin) ... ok
+test_retry_reuses_original_after_lost_response (test_delivery.DeliveryTests.test_retry_reuses_original_after_lost_response) ... ok
+test_simultaneous_inbox_reads_display_one_copy (test_delivery.DeliveryTests.test_simultaneous_inbox_reads_display_one_copy) ... ok
+test_terminal_control_characters_are_escaped (test_delivery.DeliveryTests.test_terminal_control_characters_are_escaped) ... ok
+test_bad_password_missing_and_revoked_sessions (test_https.HttpsRelayTests.test_bad_password_missing_and_revoked_sessions) ... ok
+test_concurrent_retries_commit_once_and_conflicting_id_cannot_overwrite (test_https.HttpsRelayTests.test_concurrent_retries_commit_once_and_conflicting_id_cannot_overwrite) ... ok
+test_forged_sender_and_third_party_inbox (test_https.HttpsRelayTests.test_forged_sender_and_third_party_inbox) ... ok
+test_reject_malformed_and_oversized_envelopes_before_storage (test_https.HttpsRelayTests.test_reject_malformed_and_oversized_envelopes_before_storage) ... ok
+test_retry_after_lost_ack_restart_and_recipient_key_rotation (test_https.HttpsRelayTests.test_retry_after_lost_ack_restart_and_recipient_key_rotation) ... ok
+test_round_trip_and_no_cleartext_secrets_in_storage_or_console (test_https.HttpsRelayTests.test_round_trip_and_no_cleartext_secrets_in_storage_or_console) ... ok
+test_tampered_stored_ciphertext_never_opens (test_https.HttpsRelayTests.test_tampered_stored_ciphertext_never_opens) ... ok
+test_verified_tls_13_rejects_wrong_hostname_untrusted_ca_and_downgrade (test_https.HttpsRelayTests.test_verified_tls_13_rejects_wrong_hostname_untrusted_ca_and_downgrade) ... ok
+test_backup_is_recoverable_and_cannot_overwrite_existing_file (test_key_management.KeyVaultTests.test_backup_is_recoverable_and_cannot_overwrite_existing_file) ... ok
+test_bad_format_and_paths_rejected_before_scrypt (test_key_management.KeyVaultTests.test_bad_format_and_paths_rejected_before_scrypt) ... ok
+test_pins_are_account_scoped_and_reject_invalid_confirmations (test_key_management.KeyVaultTests.test_pins_are_account_scoped_and_reject_invalid_confirmations) ... ok
+test_private_permissions_and_symlink_rejection (test_key_management.KeyVaultTests.test_private_permissions_and_symlink_rejection) ... ok
+test_public_output_and_independent_decryption_of_version_one (test_key_management.KeyVaultTests.test_public_output_and_independent_decryption_of_version_one) ... ok
+test_publication_refusal_rolls_back_only_the_new_key (test_key_management.KeyVaultTests.test_publication_refusal_rolls_back_only_the_new_key) ... ok
+test_rotation_requires_reconfirmation_and_retains_old_mail (test_key_management.KeyVaultTests.test_rotation_requires_reconfirmation_and_retains_old_mail) ... ok
+test_valid_tag_over_another_private_key_still_fails_identity_check (test_key_management.KeyVaultTests.test_valid_tag_over_another_private_key_still_fails_identity_check) ... ok
+test_wrong_passphrase_and_changed_salt_nonce_tag_or_ciphertext (test_key_management.KeyVaultTests.test_wrong_passphrase_and_changed_salt_nonce_tag_or_ciphertext) ... ok
+test_digest_failure_oaep_failure_and_tag_failure_share_public_error (test_messages.MessageTests.test_digest_failure_oaep_failure_and_tag_failure_share_public_error) ... ok
+test_exact_utf8_round_trip_and_byte_limits (test_messages.MessageTests.test_exact_utf8_round_trip_and_byte_limits) ... ok
+test_example_message_decodes_with_independent_primitives (test_messages.MessageTests.test_example_message_decodes_with_independent_primitives) ... ok
+test_json_round_trip_uses_exact_fields_padded_base64_and_accepts_reordering (test_messages.MessageTests.test_json_round_trip_uses_exact_fields_padded_base64_and_accepts_reordering) ... ok
+test_pin_mismatch_and_account_name_validation (test_messages.MessageTests.test_pin_mismatch_and_account_name_validation) ... ok
+test_rejects_altered_fields_wrong_recipient_and_wrong_private_key (test_messages.MessageTests.test_rejects_altered_fields_wrong_recipient_and_wrong_private_key) ... ok
+test_repeated_sends_use_independent_keys_nonces_and_ids (test_messages.MessageTests.test_repeated_sends_use_independent_keys_nonces_and_ids) ... ok
+test_valid_tag_and_digest_cannot_make_invalid_utf8_displayable (test_messages.MessageTests.test_valid_tag_and_digest_cannot_make_invalid_utf8_displayable) ... ok
+test_wire_parser_rejects_absent_extra_duplicate_and_non_object_json (test_messages.MessageTests.test_wire_parser_rejects_absent_extra_duplicate_and_non_object_json) ... ok
+test_wire_parser_rejects_base64_with_nonzero_pad_bits (test_messages.MessageTests.test_wire_parser_rejects_base64_with_nonzero_pad_bits) ... ok
+test_wire_parser_rejects_invalid_types_alphabets_and_lengths (test_messages.MessageTests.test_wire_parser_rejects_invalid_types_alphabets_and_lengths) ... ok
+test_wire_parser_rejects_oversized_input_even_when_excess_is_whitespace (test_messages.MessageTests.test_wire_parser_rejects_oversized_input_even_when_excess_is_whitespace) ... ok
+test_fresh_key_and_nonce (test_primitives.BlockCipherTests.test_fresh_key_and_nonce) ... ok
+test_reject_altered_inputs (test_primitives.BlockCipherTests.test_reject_altered_inputs) ... ok
+test_reject_other_aes_profiles (test_primitives.BlockCipherTests.test_reject_other_aes_profiles) ... ok
+test_wycheproof_aes_256_eax_vector (test_primitives.BlockCipherTests.test_wycheproof_aes_256_eax_vector) ... ok
+test_nist_sha256_vectors (test_primitives.HashingTests.test_nist_sha256_vectors) ... ok
+test_fingerprint_canonical_public_encoding (test_primitives.PublicKeyTests.test_fingerprint_canonical_public_encoding) ... ok
+test_generated_key_and_wrap_roundtrip (test_primitives.PublicKeyTests.test_generated_key_and_wrap_roundtrip) ... ok
+test_reject_invalid_wrapped_key_and_wrong_recovered_length (test_primitives.PublicKeyTests.test_reject_invalid_wrapped_key_and_wrong_recovered_length) ... ok
+test_reject_wrong_rsa_size_exponent_or_key_direction (test_primitives.PublicKeyTests.test_reject_wrong_rsa_size_exponent_or_key_direction) ... ok
+test_wycheproof_rsa_oaep_vector (test_primitives.PublicKeyTests.test_wycheproof_rsa_oaep_vector) ... ok
+test_failed_rotation_preserves_registered_key_and_leaves_no_orphan (test_profiles.ProfileTests.test_failed_rotation_preserves_registered_key_and_leaves_no_orphan) ... ok
+test_invalid_name_and_reused_passphrase_create_no_key (test_profiles.ProfileTests.test_invalid_name_and_reused_passphrase_create_no_key) ... ok
+test_context_exit_drains_submitted_jobs_and_preserves_job_association (test_worker.WorkerTests.test_context_exit_drains_submitted_jobs_and_preserves_job_association) ... ok
+test_worker_reports_a_failed_job_and_processes_the_next_one (test_worker.WorkerTests.test_worker_reports_a_failed_job_and_processes_the_next_one) ... ok
+
+----------------------------------------------------------------------
+Ran 58 tests in 73.315s
+
+OK
