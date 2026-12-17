@@ -162,6 +162,26 @@ class HttpsRelayTests(unittest.TestCase):
                 client.post(self.alice, changed)
             self.assertEqual(client.inbox(self.bob), [envelope])
 
+    def test_retry_after_lost_ack_restart_and_recipient_key_rotation(self):
+        committed, stale = self.seal("committed"), self.seal("unsent")
+        with local_relay(self.path) as client:
+            client.post(self.alice, committed)
+        new_key = generate_keypair()
+        old_id = fingerprint(self.bob_key)
+        with local_relay(self.path) as restarted:
+            restarted.replace_key(self.bob, self.password, public_der(new_key), expected_key_id=old_id)
+            with self.assertRaises(KeyConflictError):
+                restarted.replace_key(self.bob, self.password, public_der(self.bob_key), expected_key_id=old_id)
+            self.assertIs(restarted.post(self.alice, committed), False)
+            with self.assertRaises(DeliveryConflictError):
+                restarted.post(self.alice, stale)
+            key = load_public_der(restarted.lookup(self.alice, "bob"))
+            fresh = seal_message("fresh", "alice", "bob", key, fingerprint(new_key))
+            self.assertTrue(restarted.post(self.alice, fresh))
+            self.assertCountEqual(restarted.inbox(self.bob), [committed, fresh])
+            self.assertEqual(open_message(committed, "bob", self.bob_key), "committed")
+            self.assertEqual(open_message(fresh, "bob", new_key), "fresh")
+
 
 if __name__ == "__main__":
     unittest.main()
