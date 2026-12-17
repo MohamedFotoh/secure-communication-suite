@@ -148,3 +148,18 @@ class AuthenticationTests(unittest.TestCase):
                 self.service.replace_key(token, self.password, self.other_der, expected_key_id=self.initial_id)
         current = self.service.login("alice", self.password)
         self.assertEqual(self.service.lookup(current, "alice"), self.public_der)
+
+    def test_concurrent_rotation_has_one_winner(self):
+        token = self.register_and_login()
+
+        def rotate(service):
+            try:
+                service.replace_key(token, self.password, self.other_der, expected_key_id=self.initial_id)
+            except KeyConflictError:
+                return "conflict"
+            return "committed"
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            results = list(pool.map(rotate, [self.service, self.reopen()]))
+        self.assertCountEqual(results, ["committed", "conflict"])
+        self.assertEqual(self.reopen().lookup(token, "alice"), self.other_der)
