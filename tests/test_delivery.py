@@ -54,6 +54,22 @@ class DeliveryTests(unittest.TestCase):
                 send(self.client, self.bob_token, self.bob, "alice", "test")
             post.assert_called_once()
 
+    def test_failed_opens_preserve_unread_and_other_messages_still_open(self):
+        first, second = [seal_message(t, "alice", "bob", self.public, self.key_id)
+                         for t in ("first", "second")]
+        damaged = replace(first, tag=bytes([first.tag[0] ^ 1]) + first.tag[1:])
+        with patch.object(self.client, "inbox", return_value=[damaged, second]) as inbox:
+            self.assertEqual(receive(self.client, self.bob_token, self.bob, "incorrect"), ([], 2))
+            self.assertEqual(receive(self.client, self.bob_token, self.bob, self.phrase),
+                             ([Letter("alice", "second")], 1))
+            reopened = profile(self.root, "bob")
+            inbox.return_value = [first, second]
+            self.assertEqual(receive(self.client, self.bob_token, reopened, self.phrase),
+                             ([Letter("alice", "first")], 0))
+            self.assertEqual(receive(self.client, self.bob_token, reopened, self.phrase), ([], 0))
+            self.assertEqual(receive(self.client, self.bob_token, reopened, self.phrase, history=True),
+                             ([Letter("alice", "first"), Letter("alice", "second")], 0))
+
 
 if __name__ == "__main__":
     unittest.main()
