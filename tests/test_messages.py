@@ -79,6 +79,17 @@ class MessageTests(unittest.TestCase):
         self.assertEqual(len({e.nonce for e in envelopes}), 3)
         self.assertEqual(len({self.unwrap_with_reference_library(e) for e in envelopes}), 3)
 
+    def test_pin_mismatch_and_account_name_validation(self):
+        with self.assertRaises(KeyPinError):
+            seal_message("test", "alice", "bob", self.public, fingerprint(self.other_private.public_key()))
+        for name in ("", "A", "a|b", "alice\n", "é", "x" * 33):
+            with self.subTest(name=name), self.assertRaises(ValueError):
+                seal_message("test", name, "bob", self.public, self.pin)
+        for name in ("a", "abc_123", "z" * 32):
+            with self.subTest(name=name):
+                envelope = seal_message("test", "alice", name, self.public, self.pin)
+                self.assertEqual(open_message(envelope, name, self.private), "test")
+
 
 if __name__ == "__main__":
     unittest.main()
