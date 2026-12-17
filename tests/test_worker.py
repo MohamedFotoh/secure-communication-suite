@@ -28,6 +28,15 @@ class WorkerTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             worker.submit("too late", "alice", "bob", self.public, self.pin)
 
+    def test_worker_reports_a_failed_job_and_processes_the_next_one(self):
+        changed_pin = ("1" if self.pin[0] == "0" else "0") + self.pin[1:]
+        with EncryptionWorker() as worker:
+            failed = worker.submit("first", "alice", "bob", self.public, changed_pin)
+            succeeded = worker.submit("second", "alice", "bob", self.public, self.pin)
+            with self.assertRaises(KeyPinError):
+                failed.result(timeout=10)
+            self.assertEqual(open_message(succeeded.result(timeout=10), "bob", self.private), "second")
+
 
 if __name__ == "__main__":
     unittest.main()
