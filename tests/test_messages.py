@@ -63,6 +63,16 @@ class MessageTests(unittest.TestCase):
         payload = cipher.decrypt_and_verify(envelope.ciphertext, envelope.tag)
         self.assertEqual(payload, hashlib.sha256(b"Meet at 10").digest() + b"Meet at 10")
 
+    def test_exact_utf8_round_trip_and_byte_limits(self):
+        for text in ("x", "مرحبا", "e\u0301\x00🙂\n", "🙂" * 16_384):
+            with self.subTest(byte_count=len(text.encode("utf-8"))):
+                envelope = Envelope.from_json(self.seal(text).to_json())
+                self.assertEqual(self.read(envelope), text)
+                self.assertEqual(len(envelope.ciphertext), 32 + len(text.encode("utf-8")))
+        for text in ("", "🙂" * 16_384 + "a", "\ud800"):
+            with self.subTest(characters=len(text)), self.assertRaises(ValueError):
+                self.seal(text)
+
 
 if __name__ == "__main__":
     unittest.main()
