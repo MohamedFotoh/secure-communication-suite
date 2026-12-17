@@ -194,6 +194,37 @@ class HttpsRelayTests(unittest.TestCase):
             with self.assertRaises(MessageError):
                 open_message(received, "bob", self.bob_key)
 
+    def test_reject_malformed_and_oversized_envelopes_before_storage(self):
+        envelope = self.seal()
+        raw = envelope.to_json().encode()
+        data = json.loads(raw)
+        invalid = {
+            "malformed UTF-8": b"\xff",
+            "missing fields": b"{}",
+            "duplicate field": b'{"v":1,' + raw[1:],
+            "unknown field": json.dumps(dict(data, extra=True)).encode(),
+            "unknown version": json.dumps(dict(data, v=2)).encode(),
+            "noncanonical Base64": json.dumps(dict(data, nonce="A" * 21 + "B==")).encode(),
+        }
+        with local_relay(self.path) as client:
+            for name, payload in invalid.items():
+                with self.subTest(case=name):
+                    status, _ = self.request(client, "POST", "/messages", self.alice, payload)
+                    self.assertEqual(status, 400)
+            status, _ = self.request(
+                client, "POST", "/messages", self.alice, b"",
+                **{"Content-Length": str(MAX_WIRE_BYTES + 1)},
+            )
+            self.assertEqual(status, 413)
+            self.assertEqual(client.inbox(self.bob), [])
+            text = "🙂" * 16_384
+            largest = self.seal(text)
+            padded = largest.to_json().encode().ljust(MAX_WIRE_BYTES, b" ")
+            self.assertEqual(self.request(client, "POST", "/messages", self.alice, padded)[0], 201)
+            self.assertEqual(self.request(client, "POST", "/messages", self.alice, padded)[0], 200)
+            [stored] = client.inbox(self.bob)
+            self.assertEqual(open_message(stored, "bob", self.bob_key), text)
+
 
 if __name__ == "__main__":
     unittest.main()
