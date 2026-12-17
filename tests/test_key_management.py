@@ -75,6 +75,23 @@ class KeyVaultTests(unittest.TestCase):
                 self.client.unlock(self.first_id, self.passphrase)
             self.assertEqual(str(failure.exception), str(wrong.exception))
 
+    def test_bad_format_and_paths_rejected_before_scrypt(self):
+        with patch("secure_suite.key_management.derive_key") as derive:
+            for data in (b"", b"\x02" + self.original[1:], self.original[:-1],
+                         self.original + b"\x00", self.original + bytes(4096)):
+                self.copy.write_bytes(data)
+                self.copy.chmod(0o600)
+                with self.subTest(size=len(data)), self.assertRaises(VaultError):
+                    self.client.unlock(self.first_id, self.passphrase)
+            for invalid in ("../bob", "A" * 64, None, self.second_id):
+                with self.subTest(key_id=invalid), self.assertRaises(VaultError):
+                    self.client.unlock(invalid, self.passphrase)
+            self.vault.backup(self.second_id, self.profile / "copy.vault")
+            self.copy.write_bytes((self.profile / "copy.vault").read_bytes())
+            with self.assertRaises(VaultError):
+                self.client.unlock(self.first_id, self.passphrase)
+            derive.assert_not_called()
+
 
 if __name__ == "__main__":
     unittest.main()
