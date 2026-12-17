@@ -182,6 +182,18 @@ class HttpsRelayTests(unittest.TestCase):
             self.assertEqual(open_message(committed, "bob", self.bob_key), "committed")
             self.assertEqual(open_message(fresh, "bob", new_key), "fresh")
 
+    def test_tampered_stored_ciphertext_never_opens(self):
+        envelope = self.seal()
+        with local_relay(self.path) as client:
+            client.post(self.alice, envelope)
+            changed = bytes([envelope.ciphertext[0] ^ 1]) + envelope.ciphertext[1:]
+            damaged = replace(envelope, ciphertext=changed)
+            with closing(sqlite3.connect(self.path)) as db, db:
+                db.execute("UPDATE messages SET envelope = ?", (damaged.to_json(),))
+            [received] = client.inbox(self.bob)
+            with self.assertRaises(MessageError):
+                open_message(received, "bob", self.bob_key)
+
 
 if __name__ == "__main__":
     unittest.main()
