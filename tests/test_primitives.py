@@ -34,3 +34,16 @@ class BlockCipherTests(unittest.TestCase):
         self.assertNotEqual(first[0], second[0])
         self.assertEqual(len(first[0]), 16)
         self.assertEqual(len(first[2]), 16)
+
+    def test_reject_altered_inputs(self):
+        key = block_cipher.generate_key()
+        aad = b"header"
+        nonce, ciphertext, tag = block_cipher.encrypt(key, b"content", aad)
+        original = [key, nonce, ciphertext, tag, aad]
+        for index, name in enumerate(("key", "nonce", "ciphertext", "tag", "header")):
+            with self.subTest(changed=name):
+                inputs = original.copy()
+                value = inputs[index]
+                inputs[index] = bytes([value[0] ^ 1]) + value[1:]
+                with self.assertRaises(ValueError):
+                    block_cipher.decrypt(*inputs)
