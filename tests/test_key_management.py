@@ -154,6 +154,24 @@ class KeyVaultTests(unittest.TestCase):
             key = reopened.unlock(message.key_id, self.passphrase)
             self.assertEqual(open_message(message, "bob", key), expected)
 
+    def test_pins_are_account_scoped_and_reject_invalid_confirmations(self):
+        for name in ("", "../bob", "Bob", "a/b", "x" * 33):
+            with self.subTest(account=name), self.assertRaises(KeyPinError):
+                self.client.confirm(name, self.first, self.first_id)
+        with self.assertRaises(KeyPinError):
+            self.client.confirm("bob", self.first, self.first_id[:16])
+        with self.assertRaises(ValueError):
+            self.client.confirm("bob", b"malformed key", self.first_id)
+        self.client.confirm("bob", self.first, self.first_id)
+        with self.assertRaises(KeyPinError):
+            self.client.trusted_key("eve", self.first)
+        with self.assertRaises(KeyPinError):
+            self.client.trusted_key("bob", b"malformed key")
+        pin = self.profile / "pins" / "user-bob.sha256"
+        pin.write_bytes(pin.read_bytes() + b"\n")
+        with self.assertRaises(KeyPinError):
+            self.client.trusted_key("bob", self.first)
+
 
 if __name__ == "__main__":
     unittest.main()
