@@ -145,6 +145,23 @@ class HttpsRelayTests(unittest.TestCase):
                 client.inbox(self.alice)
             self.assertEqual(client.inbox(self.bob), [])
 
+    def test_concurrent_retries_commit_once_and_conflicting_id_cannot_overwrite(self):
+        envelope = self.seal()
+        with local_relay(self.path) as client:
+            start = Barrier(4, timeout=10)
+
+            def send(_):
+                start.wait()
+                return client.post(self.alice, envelope)
+
+            with ThreadPoolExecutor(max_workers=4) as workers:
+                results = list(workers.map(send, range(4)))
+            self.assertCountEqual(results, [True, False, False, False])
+            changed = replace(self.seal("different message"), message_id=envelope.message_id)
+            with self.assertRaises(DeliveryConflictError):
+                client.post(self.alice, changed)
+            self.assertEqual(client.inbox(self.bob), [envelope])
+
 
 if __name__ == "__main__":
     unittest.main()
