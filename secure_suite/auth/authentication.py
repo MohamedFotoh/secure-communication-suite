@@ -10,10 +10,10 @@ import secrets
 import sqlite3
 import time
 
-from .kdf import N, P, R, SALT_BYTES, derive_key
-from .messages import valid_account
-from .public_key import fingerprint, load_public_der
-from .storage import private_directory, private_file
+from ..crypto.kdf import N, P, R, SALT_BYTES, derive_key
+from ..crypto.public_key import fingerprint, load_public_der
+from ..keys.storage import private_directory, private_file
+from ..messaging.messages import valid_account
 
 SESSION_SECONDS = 30 * 60
 FAILURE_WINDOW = 60

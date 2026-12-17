@@ -11,8 +11,8 @@ import re
 import ssl
 from threading import Thread
 
-from .authentication import AuthenticationError, KeyConflictError
-from .messages import Envelope, MAX_WIRE_BYTES, _decode_base64, _unique_fields, valid_account
+from ..auth.authentication import AuthenticationError, KeyConflictError
+from ..messaging.messages import Envelope, MAX_WIRE_BYTES, _decode_base64, _unique_fields, valid_account
 from .relay import DeliveryConflictError, RelayService
 from .tls import local_contexts
 

@@ -3,11 +3,11 @@
 from dataclasses import dataclass
 import ssl
 
-from .key_management import KeyVault, VaultError
+from ..crypto.public_key import fingerprint
+from ..keys.key_management import KeyVault, VaultError
+from ..keys.storage import atomic_write, private_directory
+from ..network.transport import RelayClient
 from .messages import Envelope, MessageError, open_message
-from .public_key import fingerprint
-from .storage import atomic_write, private_directory
-from .transport import RelayClient
 from .worker import EncryptionWorker
 
 

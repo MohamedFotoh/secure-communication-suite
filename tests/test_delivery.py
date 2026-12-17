@@ -6,11 +6,11 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from secure_suite.mailbox import Letter, display_text, receive, send
-from secure_suite.messages import KeyPinError, seal_message
-from secure_suite.profiles import profile, register_account
-from secure_suite.public_key import load_public_der
-from secure_suite.transport import local_relay
+from secure_suite.messaging.mailbox import Letter, display_text, receive, send
+from secure_suite.messaging.messages import KeyPinError, seal_message
+from secure_suite.keys.profiles import profile, register_account
+from secure_suite.crypto.public_key import load_public_der
+from secure_suite.network.transport import local_relay
 
 
 class DeliveryTests(unittest.TestCase):

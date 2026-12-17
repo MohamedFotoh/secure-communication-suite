@@ -2,9 +2,9 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from secure_suite.authentication import AuthService, AuthenticationError
-from secure_suite.profiles import current_key_id, profile, register_account, rotate_key
-from secure_suite.public_key import fingerprint
+from secure_suite.auth.authentication import AuthService, AuthenticationError
+from secure_suite.keys.profiles import current_key_id, profile, register_account, rotate_key
+from secure_suite.crypto.public_key import fingerprint
 
 
 class ProfileTests(unittest.TestCase):

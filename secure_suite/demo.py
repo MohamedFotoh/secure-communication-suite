@@ -5,11 +5,11 @@ from pathlib import Path
 import secrets
 from tempfile import TemporaryDirectory
 
-from .authentication import AuthenticationError
-from .mailbox import Letter, display_text, receive, send
-from .messages import KeyPinError, MessageError, open_message
-from .profiles import profile, register_account, rotate_key
-from .transport import RelayClient, local_relay
+from .auth.authentication import AuthenticationError
+from .keys.profiles import profile, register_account, rotate_key
+from .messaging.mailbox import Letter, display_text, receive, send
+from .messaging.messages import KeyPinError, MessageError, open_message
+from .network.transport import RelayClient, local_relay
 
 
 def demo(text: str = "Meet at 10", show_envelope: bool = False) -> None:

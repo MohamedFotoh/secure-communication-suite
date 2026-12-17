@@ -10,7 +10,7 @@ from dataclasses import dataclass, fields
 
 from Crypto.PublicKey.RSA import RsaKey
 
-from . import block_cipher, hashing, public_key
+from ..crypto import block_cipher, hashing, public_key
 
 MAX_MESSAGE_BYTES = 65_536
 MAX_WIRE_BYTES = 128 * 1024

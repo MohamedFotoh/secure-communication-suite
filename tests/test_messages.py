@@ -7,8 +7,8 @@ import unittest
 from Crypto.Cipher import AES, PKCS1_OAEP
 from Crypto.Hash import SHA256
 
-from secure_suite.messages import Envelope, KeyPinError, MessageError, open_message, seal_message
-from secure_suite.public_key import fingerprint, generate_keypair
+from secure_suite.messaging.messages import Envelope, KeyPinError, MessageError, open_message, seal_message
+from secure_suite.crypto.public_key import fingerprint, generate_keypair
 
 
 def header_bytes(envelope):

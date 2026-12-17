@@ -3,8 +3,8 @@ Secure Communication Suite
 START HERE ON A MAC
 
 1. Open the folder containing this file, Run.command and requirements.txt.
-   In the working copy this folder is called Project. If you have the code ZIP,
-   double-click it in Finder to extract the files first.
+   In the working copy this folder is called secure-communication-suite. If you
+   have the code ZIP, double-click it in Finder to extract the files first.
 
 2. Double-click Run.command. A Terminal window should open. If this is a fresh
    copy, use Python 3.12 or 3.13 and an internet connection for the first setup.
@@ -20,8 +20,8 @@ START HERE ON A MAC
 4. Type 2 and press Return. Wait for the tests to finish. Each “ok” is a pass.
    Key generation can pause the output. Allow a few minutes. The last lines
    should include “Ran 58 tests” and “OK”. The exact time will vary.
-   If you see FAILED or ERROR, save the error text. Test Results.txt contains
-   the recorded clean runs and the test names for comparison.
+   If you see FAILED or ERROR, save the error text. docs/Test Results.txt
+   contains the recorded clean runs and the test names for comparison.
 
 5. Type 5 and press Return to quit. To repeat the demonstration, open the
    same Run.command again. You can present the demo without registering anyone.
@@ -33,14 +33,14 @@ Press Command and Space together. Type Terminal and press Return. In the new
 window, type cd followed by one space. Drag the folder containing Run.command
 from Finder onto the window, then press Return. This tells Terminal
 where your project is. Type ls and press Return. Look for requirements.txt,
-Run.command, secure_suite and tests. Run this line to open the menu.
+Run.command, secure_suite, tests and docs. Run this line to open the menu.
 
     bash Run.command
 
 In VS Code, use File > Open Folder and choose the folder that contains
 Run.command. Choose Terminal > New Terminal, then run the same command.
-If you opened the parent folder and see Project and Submission when you
-type ls, run cd Project first.
+If you opened the parent folder and see secure-communication-suite when you
+type ls, run cd secure-communication-suite first.
 
 If python3 is missing or too old, install a Python 3.12 or 3.13 release from
 https://www.python.org/downloads/macos/ and open a new Terminal window.
@@ -141,8 +141,11 @@ With Python 3.13 installed, run these lines. Use -3.12 for Python 3.12.
     .\.venv\Scripts\python.exe -m secure_suite
 
 On Windows use the same menu numbers, pressing Enter instead of Return.
-The recorded runs used macOS. Windows and Linux steps are provided for
-portability and have not been run on those operating systems.
+The recorded runs used macOS. On Windows 11 with Python 3.13.0 the demo
+passed and all 58 tests ran with OK. One test is skipped on Windows because
+it checks macOS and Linux file permissions, so the result reads
+“OK (skipped=1)”. The Linux steps are provided for portability and have not
+been run on Linux.
 
 
 WHAT TO SHOW DURING THE DEMONSTRATION

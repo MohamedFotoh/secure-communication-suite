@@ -1,9 +1,9 @@
 from concurrent.futures import Future
 import unittest
 
-from secure_suite.messages import KeyPinError, open_message
-from secure_suite.public_key import fingerprint, generate_keypair
-from secure_suite.worker import EncryptionWorker
+from secure_suite.messaging.messages import KeyPinError, open_message
+from secure_suite.crypto.public_key import fingerprint, generate_keypair
+from secure_suite.messaging.worker import EncryptionWorker
 
 
 class WorkerTests(unittest.TestCase):

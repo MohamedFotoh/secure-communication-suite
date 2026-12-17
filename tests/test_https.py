@@ -14,11 +14,11 @@ from tempfile import TemporaryDirectory
 from threading import Barrier
 import unittest
 
-from secure_suite.authentication import AuthenticationError, KeyConflictError
-from secure_suite.messages import MAX_WIRE_BYTES, MessageError, open_message, seal_message
-from secure_suite.public_key import fingerprint, generate_keypair, load_public_der, unwrap_key
-from secure_suite.relay import DeliveryConflictError
-from secure_suite.transport import RelayClient, local_relay
+from secure_suite.auth.authentication import AuthenticationError, KeyConflictError
+from secure_suite.messaging.messages import MAX_WIRE_BYTES, MessageError, open_message, seal_message
+from secure_suite.crypto.public_key import fingerprint, generate_keypair, load_public_der, unwrap_key
+from secure_suite.network.relay import DeliveryConflictError
+from secure_suite.network.transport import RelayClient, local_relay
 
 
 def public_der(private):

@@ -4,8 +4,8 @@ from collections.abc import Callable
 from pathlib import Path
 import time
 
-from .authentication import AuthenticationError, AuthService
-from .messages import Envelope
+from ..auth.authentication import AuthenticationError, AuthService
+from ..messaging.messages import Envelope
 
 
 class DeliveryConflictError(ValueError):

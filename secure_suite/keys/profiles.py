@@ -2,12 +2,12 @@
 
 from pathlib import Path
 
-from .authentication import AuthService
+from ..auth.authentication import AuthService
+from ..crypto.public_key import fingerprint, load_public_der
+from ..messaging.messages import valid_account
+from ..network.transport import RelayClient
 from .key_management import KeyVault
-from .messages import valid_account
-from .public_key import fingerprint, load_public_der
 from .storage import private_directory
-from .transport import RelayClient
 
 
 def profile(directory: Path, username: str) -> KeyVault:

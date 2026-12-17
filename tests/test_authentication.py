@@ -8,9 +8,9 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from secure_suite.authentication import AuthenticationError, AuthService, KeyConflictError
-from secure_suite.kdf import derive_key
-from secure_suite.public_key import fingerprint, generate_keypair
+from secure_suite.auth.authentication import AuthenticationError, AuthService, KeyConflictError
+from secure_suite.crypto.kdf import derive_key
+from secure_suite.crypto.public_key import fingerprint, generate_keypair
 
 
 class AuthenticationTests(unittest.TestCase):
@@ -74,7 +74,7 @@ class AuthenticationTests(unittest.TestCase):
     def test_unknown_and_wrong_password_run_scrypt_and_fail_identically(self):
         self.service.register("alice", self.password, self.public_der)
         messages = []
-        with patch("secure_suite.authentication.derive_key", wraps=derive_key) as derive:
+        with patch("secure_suite.auth.authentication.derive_key", wraps=derive_key) as derive:
             for name in ("alice", "unknown"):
                 with self.assertRaises(AuthenticationError) as failure:
                     self.service.login(name, "wrong password")
@@ -143,7 +143,7 @@ class AuthenticationTests(unittest.TestCase):
             self.now += 1800
             return result
 
-        with patch("secure_suite.authentication.derive_key", side_effect=advance_clock):
+        with patch("secure_suite.auth.authentication.derive_key", side_effect=advance_clock):
             with self.assertRaises(AuthenticationError):
                 self.service.replace_key(token, self.password, self.other_der, expected_key_id=self.initial_id)
         current = self.service.login("alice", self.password)

@@ -10,9 +10,9 @@ from unittest.mock import patch
 from Crypto.Cipher import AES
 from Crypto.PublicKey import RSA
 
-from secure_suite.key_management import KeyVault, VaultError
-from secure_suite.messages import KeyPinError, open_message, seal_message
-from secure_suite.public_key import fingerprint
+from secure_suite.keys.key_management import KeyVault, VaultError
+from secure_suite.messaging.messages import KeyPinError, open_message, seal_message
+from secure_suite.crypto.public_key import fingerprint
 
 
 def derive_reference_key(secret, salt):
@@ -76,7 +76,7 @@ class KeyVaultTests(unittest.TestCase):
             self.assertEqual(str(failure.exception), str(wrong.exception))
 
     def test_bad_format_and_paths_rejected_before_scrypt(self):
-        with patch("secure_suite.key_management.derive_key") as derive:
+        with patch("secure_suite.keys.key_management.derive_key") as derive:
             for data in (b"", b"\x02" + self.original[1:], self.original[:-1],
                          self.original + b"\x00", self.original + bytes(4096)):
                 self.copy.write_bytes(data)
@@ -108,9 +108,11 @@ class KeyVaultTests(unittest.TestCase):
 
     def test_backup_is_recoverable_and_cannot_overwrite_existing_file(self):
         self.assertEqual(self.vault.backup(self.first_id, self.copy), self.copy)
-        with self.assertRaises(FileExistsError):
+        with self.assertRaisesRegex(FileExistsError, "^A backup of this key already exists"):
             self.vault.backup(self.second_id, self.copy)
         self.assertEqual(self.copy.read_bytes(), self.original)
+        with self.assertRaisesRegex(FileNotFoundError, "^The backup folder .* does not exist"):
+            self.vault.backup(self.first_id, self.copy.parent / "missing" / "copy.vault")
         restored = KeyVault(self.profile).unlock(self.first_id, self.passphrase)
         self.assertEqual(fingerprint(restored), self.first_id)
 
@@ -118,7 +120,7 @@ class KeyVaultTests(unittest.TestCase):
         self.vault.backup(self.first_id, self.copy)
         replacement = self.vault.unlock(self.second_id, self.passphrase)
         candidate = self.profile / "keys" / f"{self.second_id}.vault"
-        with patch("secure_suite.key_management.public_key.generate_keypair", return_value=replacement):
+        with patch("secure_suite.keys.key_management.public_key.generate_keypair", return_value=replacement):
             with self.assertRaisesRegex(ValueError, "stale key"):
                 with self.client.pending_key(self.passphrase) as proposed:
                     self.assertEqual(proposed, self.second)

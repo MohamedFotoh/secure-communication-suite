@@ -11,7 +11,7 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.x509.oid import ExtendedKeyUsageOID, NameOID
 
-from .storage import private_file
+from ..keys.storage import private_file
 
 
 def local_contexts() -> tuple[ssl.SSLContext, ssl.SSLContext]:

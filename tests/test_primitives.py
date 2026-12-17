@@ -6,7 +6,7 @@ from Crypto.Cipher import PKCS1_OAEP
 from Crypto.Hash import SHA256
 from Crypto.PublicKey import RSA
 
-from secure_suite import block_cipher, hashing, public_key
+from secure_suite.crypto import block_cipher, hashing, public_key
 
 
 class BlockCipherTests(unittest.TestCase):

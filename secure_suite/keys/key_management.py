@@ -11,9 +11,9 @@ from pathlib import Path
 
 from Crypto.PublicKey import RSA
 
-from . import block_cipher, public_key
-from .kdf import SALT_BYTES, derive_key
-from .messages import KeyPinError, valid_account
+from ..crypto import block_cipher, public_key
+from ..crypto.kdf import SALT_BYTES, derive_key
+from ..messaging.messages import KeyPinError, valid_account
 from .storage import atomic_write, private_directory
 
 
@@ -109,7 +109,20 @@ class KeyVault:
             raise VaultError("Cannot unlock private key.") from None
 
     def backup(self, key_id: str, destination: Path) -> Path:
-        atomic_write(destination, self._read_record(key_id))
+        """Copy the encrypted record. Never overwrite an existing file."""
+        destination = Path(destination)
+        record = self._read_record(key_id)
+        try:
+            atomic_write(destination, record)
+        except FileExistsError:
+            raise FileExistsError(
+                f"A backup of this key already exists at {destination}. "
+                "Choose another folder or move the existing file first."
+            ) from None
+        except FileNotFoundError:
+            raise FileNotFoundError(
+                f"The backup folder {destination.parent} does not exist. Create it first."
+            ) from None
         return destination
 
     def _pin_path(self, username: str) -> Path:

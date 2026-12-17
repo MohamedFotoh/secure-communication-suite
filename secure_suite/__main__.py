@@ -7,14 +7,14 @@ import sqlite3
 import subprocess
 import sys
 
-from .authentication import AuthenticationError
+from .auth.authentication import AuthenticationError
+from .crypto.public_key import fingerprint
 from .demo import demo
-from .key_management import KeyVault
-from .mailbox import display_text, receive, send
-from .profiles import current_key_id, profile, register_account, rotate_key
-from .public_key import fingerprint
-from .storage import private_directory
-from .transport import RelayClient, local_relay
+from .keys.key_management import KeyVault
+from .keys.profiles import current_key_id, profile, register_account, rotate_key
+from .keys.storage import private_directory
+from .messaging.mailbox import display_text, receive, send
+from .network.transport import RelayClient, local_relay
 
 DEFAULT_DATA_DIR = Path(".secure_suite")
 
