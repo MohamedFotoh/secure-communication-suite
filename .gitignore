@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.py[cod]
+.DS_Store
+.secure_suite/
+*.vault
+*.sqlite3*
+*.pem
+*.key
+.env
+.env.*
+~$*
