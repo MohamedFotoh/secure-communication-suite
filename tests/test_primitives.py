@@ -128,3 +128,14 @@ class PublicKeyTests(unittest.TestCase):
         )
         expected = bytes.fromhex("e0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff")
         self.assertEqual(public_key.unwrap_key(fixture, wrapped), expected)
+
+    def test_generated_key_and_wrap_roundtrip(self):
+        self.assertTrue(self.private.has_private())
+        self.assertEqual((self.public.size_in_bits(), self.public.e), (3072, 65537))
+        key = bytes(range(32))
+        wrapped = public_key.wrap_key(self.public, key)
+        self.assertEqual(len(wrapped), 384)
+        self.assertNotEqual(wrapped, public_key.wrap_key(self.public, key))
+        self.assertEqual(public_key.unwrap_key(self.private, wrapped), key)
+        with self.assertRaises(ValueError):
+            public_key.unwrap_key(public_key.generate_keypair(), wrapped)
