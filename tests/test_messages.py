@@ -132,6 +132,20 @@ class MessageTests(unittest.TestCase):
         with self.assertRaises(MessageError):
             self.read(self.with_authenticated_payload(payload))
 
+    def test_json_round_trip_uses_exact_fields_padded_base64_and_accepts_reordering(self):
+        sample = self.sample
+        wire = json.loads(sample.to_json())
+        self.assertEqual(set(wire), {
+            "v", "sender", "recipient", "message_id", "key_id", "wrapped_key", "nonce", "tag", "ciphertext",
+        })
+        for name in ("wrapped_key", "nonce", "tag", "ciphertext"):
+            expected = base64.b64encode(getattr(sample, name)).decode("ascii")
+            self.assertEqual(wire[name], expected)
+        reversed_fields = dict(reversed(list(wire.items())))
+        encoded = json.dumps(reversed_fields, indent=2).encode("utf-8")
+        self.assertEqual(Envelope.from_json(encoded), sample)
+        self.assertEqual(self.read(Envelope.from_json(encoded)), "Meet at 10")
+
 
 if __name__ == "__main__":
     unittest.main()
