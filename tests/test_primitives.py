@@ -47,3 +47,13 @@ class BlockCipherTests(unittest.TestCase):
                 inputs[index] = bytes([value[0] ^ 1]) + value[1:]
                 with self.assertRaises(ValueError):
                     block_cipher.decrypt(*inputs)
+
+    def test_reject_other_aes_profiles(self):
+        with self.assertRaises(ValueError):
+            block_cipher.encrypt(bytes(16), b"message", b"")
+        with self.assertRaises(ValueError):
+            block_cipher.decrypt(bytes(32), bytes(15), b"", bytes(16), b"")
+        with self.assertRaises(ValueError):
+            block_cipher.decrypt(bytes(32), bytes(16), b"", bytes(15), b"")
+        with self.assertRaises(TypeError):
+            block_cipher.encrypt(bytes(32), "not bytes", b"")
