@@ -63,6 +63,18 @@ class KeyVaultTests(unittest.TestCase):
         self.assertNotIn(der, self.original)
         self.assertNotIn(self.passphrase.encode(), self.original)
 
+    def test_wrong_passphrase_and_changed_salt_nonce_tag_or_ciphertext(self):
+        with self.assertRaises(VaultError) as wrong:
+            self.vault.unlock(self.first_id, "incorrect vault password")
+        for offset in (33, 49, 65, -1):
+            tampered = bytearray(self.original)
+            tampered[offset] ^= 1
+            self.copy.write_bytes(tampered)
+            self.copy.chmod(0o600)
+            with self.subTest(offset=offset), self.assertRaises(VaultError) as failure:
+                self.client.unlock(self.first_id, self.passphrase)
+            self.assertEqual(str(failure.exception), str(wrong.exception))
+
 
 if __name__ == "__main__":
     unittest.main()
