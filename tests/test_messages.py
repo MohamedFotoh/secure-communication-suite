@@ -111,6 +111,21 @@ class MessageTests(unittest.TestCase):
         with self.assertRaises(MessageError):
             open_message(sample, "bob", self.other_private)
 
+    def test_digest_failure_oaep_failure_and_tag_failure_share_public_error(self):
+        text = b"Meet at 10"
+        wrong_digest = first_byte_changed(hashlib.sha256(text).digest())
+        damaged = (
+            self.with_authenticated_payload(wrong_digest + text),
+            replace(self.sample, wrapped_key=first_byte_changed(self.sample.wrapped_key)),
+            replace(self.sample, tag=first_byte_changed(self.sample.tag)),
+        )
+        errors = []
+        for envelope in damaged:
+            with self.assertRaises(MessageError) as failure:
+                self.read(envelope)
+            errors.append(str(failure.exception))
+        self.assertEqual(len(set(errors)), 1)
+
 
 if __name__ == "__main__":
     unittest.main()
