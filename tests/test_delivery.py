@@ -70,6 +70,13 @@ class DeliveryTests(unittest.TestCase):
             self.assertEqual(receive(self.client, self.bob_token, reopened, self.phrase, history=True),
                              ([Letter("alice", "first"), Letter("alice", "second")], 0))
 
+    def test_simultaneous_inbox_reads_display_one_copy(self):
+        item = seal_message("new", "alice", "bob", self.public, self.key_id)
+        with patch.object(self.client, "inbox", return_value=[item]), ThreadPoolExecutor(2) as pool:
+            jobs = [pool.submit(receive, self.client, self.bob_token, self.bob, self.phrase)
+                    for _ in range(2)]
+            self.assertCountEqual([j.result() for j in jobs], [([], 0), ([Letter("alice", "new")], 0)])
+
 
 if __name__ == "__main__":
     unittest.main()
