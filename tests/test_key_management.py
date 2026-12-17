@@ -1,0 +1,68 @@
+import hashlib
+import os
+from pathlib import Path
+import stat
+import struct
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import patch
+
+from Crypto.Cipher import AES
+from Crypto.PublicKey import RSA
+
+from secure_suite.key_management import KeyVault, VaultError
+from secure_suite.messages import KeyPinError, open_message, seal_message
+from secure_suite.public_key import fingerprint
+
+
+def derive_reference_key(secret, salt):
+    return hashlib.scrypt(
+        secret.encode(), salt=salt, n=2**17, r=8, p=1, maxmem=256 * 1024**2, dklen=32
+    )
+
+
+class KeyVaultTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        samples = TemporaryDirectory()
+        cls.addClassCleanup(samples.cleanup)
+        cls.owner = Path(samples.name) / "bob"
+        cls.passphrase = "Bob’s local vault passphrase"
+        cls.vault = KeyVault(cls.owner)
+        cls.first = cls.vault.create(cls.passphrase)
+        cls.second = cls.vault.create(cls.passphrase)
+        cls.first_id = hashlib.sha256(cls.first).hexdigest()
+        cls.second_id = hashlib.sha256(cls.second).hexdigest()
+        cls.record = cls.owner / "keys" / f"{cls.first_id}.vault"
+        cls.original = cls.record.read_bytes()
+
+    def setUp(self):
+        work = TemporaryDirectory()
+        self.addCleanup(work.cleanup)
+        self.profile = Path(work.name) / "alice"
+        self.client = KeyVault(self.profile)
+        self.copy = self.profile / "keys" / f"{self.first_id}.vault"
+
+    def test_public_output_and_independent_decryption_of_version_one(self):
+        public = RSA.import_key(self.first)
+        self.assertFalse(public.has_private())
+        self.assertEqual((public.size_in_bits(), public.e), (3072, 65537))
+        header = struct.Struct(">B32s16s16s16sH")
+        v, raw_id, salt, nonce, tag, size = header.unpack_from(self.original)
+        self.assertEqual((v, raw_id.hex(), size), (1, self.first_id, len(self.original) - header.size))
+        second = self.owner / "keys" / f"{self.second_id}.vault"
+        new = header.unpack_from(second.read_bytes())
+        self.assertNotEqual(salt, new[2])
+        self.assertNotEqual(nonce, new[3])
+        cipher = AES.new(derive_reference_key(self.passphrase, salt), AES.MODE_EAX, nonce=nonce)
+        cipher.update(f"vault1|{self.first_id}".encode("ascii"))
+        der = cipher.decrypt_and_verify(self.original[header.size:], tag)
+        key = RSA.import_key(der)
+        self.assertTrue(key.has_private())
+        self.assertEqual(key.public_key().export_key(format="DER"), self.first)
+        self.assertNotIn(der, self.original)
+        self.assertNotIn(self.passphrase.encode(), self.original)
+
+
+if __name__ == "__main__":
+    unittest.main()
