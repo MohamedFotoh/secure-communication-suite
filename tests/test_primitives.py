@@ -157,3 +157,15 @@ class PublicKeyTests(unittest.TestCase):
                     public_key.wrap_key(key, bytes(32))
         with self.assertRaises(ValueError):
             public_key.unwrap_key(self.public, bytes(384))
+
+    def test_reject_invalid_wrapped_key_and_wrong_recovered_length(self):
+        for size in (0, 16, 31, 33):
+            with self.subTest(content_key_bytes=size):
+                with self.assertRaises(ValueError):
+                    public_key.wrap_key(self.public, bytes(size))
+        for wrapped in (bytes(383), bytes(384), bytes(385)):
+            with self.assertRaises(ValueError):
+                public_key.unwrap_key(self.private, wrapped)
+        short_key = PKCS1_OAEP.new(self.public, hashAlgo=SHA256).encrypt(b"short")
+        with self.assertRaises(ValueError):
+            public_key.unwrap_key(self.private, short_key)
