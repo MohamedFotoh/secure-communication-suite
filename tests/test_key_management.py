@@ -106,6 +106,14 @@ class KeyVaultTests(unittest.TestCase):
         with self.assertRaises(VaultError):
             self.client.unlock(self.first_id, self.passphrase)
 
+    def test_backup_is_recoverable_and_cannot_overwrite_existing_file(self):
+        self.assertEqual(self.vault.backup(self.first_id, self.copy), self.copy)
+        with self.assertRaises(FileExistsError):
+            self.vault.backup(self.second_id, self.copy)
+        self.assertEqual(self.copy.read_bytes(), self.original)
+        restored = KeyVault(self.profile).unlock(self.first_id, self.passphrase)
+        self.assertEqual(fingerprint(restored), self.first_id)
+
 
 if __name__ == "__main__":
     unittest.main()
