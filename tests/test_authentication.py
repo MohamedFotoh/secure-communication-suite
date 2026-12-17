@@ -81,3 +81,20 @@ class AuthenticationTests(unittest.TestCase):
                 messages.append(str(failure.exception))
             self.assertEqual(derive.call_count, 2)
         self.assertEqual(messages[0], messages[1])
+
+    def test_absolute_expiry_and_logout_survive_restart(self):
+        first = self.register_and_login()
+        second = self.service.login("alice", self.password)
+        self.assertNotEqual(first, second)
+        self.reopen().logout(first)
+        self.service.logout(first)
+        for invalid in (first, "", "A" * 43, None):
+            with self.subTest(token_type=type(invalid)), self.assertRaises(AuthenticationError):
+                self.service.resolve(invalid)
+        self.now += 1799
+        self.assertEqual(self.reopen().resolve(second), "alice")
+        self.now += 1
+        with self.assertRaises(AuthenticationError):
+            self.service.lookup(second, "alice")
+        with self.assertRaises(AuthenticationError):
+            self.service.replace_key(second, self.password, self.other_der, expected_key_id=self.initial_id)
