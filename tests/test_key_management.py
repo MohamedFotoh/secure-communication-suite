@@ -132,6 +132,28 @@ class KeyVaultTests(unittest.TestCase):
             self.assertTrue(candidate.exists())
             self.assertEqual(self.copy.read_bytes(), self.original)
 
+    def test_rotation_requires_reconfirmation_and_retains_old_mail(self):
+        with self.assertRaises(KeyPinError):
+            self.client.trusted_key("bob", self.first)
+        self.client.confirm("bob", self.first, self.first_id)
+        client = KeyVault(self.profile)
+        old_public = client.trusted_key("bob", self.first)
+        old = seal_message("previous letter", "alice", "bob", old_public, self.first_id)
+        with self.assertRaises(KeyPinError):
+            client.trusted_key("bob", self.second)
+        with self.assertRaises(KeyPinError):
+            client.confirm("bob", self.second, self.first_id)
+        self.assertEqual(client.trusted_key("bob", self.first), old_public)
+        client.confirm("bob", self.second, self.second_id)
+        with self.assertRaises(KeyPinError):
+            client.trusted_key("bob", self.first)
+        new_public = client.trusted_key("bob", self.second)
+        new = seal_message("رسالة جديدة", "alice", "bob", new_public, self.second_id)
+        reopened = KeyVault(self.owner)
+        for message, expected in ((old, "previous letter"), (new, "رسالة جديدة")):
+            key = reopened.unlock(message.key_id, self.passphrase)
+            self.assertEqual(open_message(message, "bob", key), expected)
+
 
 if __name__ == "__main__":
     unittest.main()
