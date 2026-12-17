@@ -54,3 +54,19 @@ class AuthenticationTests(unittest.TestCase):
             self.assertNotIn(secret, data)
         if os.name == "posix":
             self.assertEqual(self.db_path.stat().st_mode & 0o777, 0o600)
+
+    def test_reject_invalid_or_duplicate_registration_and_private_key_upload(self):
+        for name, password, der in (
+            ("a|b", self.password, self.public_der),
+            ("alice", "", self.public_der),
+            ("alice", "🙂" * 257, self.public_der),
+            ("alice", self.password, self.initial.export_key(format="DER")),
+            ("alice", self.password, self.initial.public_key().export_key(format="PEM")),
+            ("alice", self.password, self.public_der + b"trailing"),
+        ):
+            with self.subTest(name=name, key_size=len(der)), self.assertRaises(ValueError):
+                self.service.register(name, password, der)
+        token = self.register_and_login()
+        with self.assertRaises(ValueError):
+            self.service.register("alice", "new password", self.other_der)
+        self.assertEqual(self.service.lookup(token, "alice"), self.public_der)
