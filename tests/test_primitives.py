@@ -139,3 +139,8 @@ class PublicKeyTests(unittest.TestCase):
         self.assertEqual(public_key.unwrap_key(self.private, wrapped), key)
         with self.assertRaises(ValueError):
             public_key.unwrap_key(public_key.generate_keypair(), wrapped)
+
+    def test_fingerprint_canonical_public_encoding(self):
+        expected = SHA256.new(self.public.export_key(format="DER")).hexdigest()
+        self.assertEqual(public_key.fingerprint(self.private), expected)
+        self.assertEqual(public_key.fingerprint(RSA.import_key(self.public.export_key())), expected)
