@@ -88,6 +88,33 @@ class HttpsRelayTests(unittest.TestCase):
                     older.wrap_socket(raw, server_hostname=client.host)
             self.assertEqual(client.resolve(self.alice), "alice")
 
+    def test_round_trip_and_no_cleartext_secrets_in_storage_or_console(self):
+        text = "distinctive-confidential-marker مرحبا 🔒"
+        output = StringIO()
+        with redirect_stdout(output), redirect_stderr(output), local_relay(self.path) as client:
+            key = load_public_der(client.lookup(self.alice, "bob"))
+            envelope = seal_message(text, "alice", "bob", key, fingerprint(self.bob_key))
+            self.assertIs(client.post(self.alice, envelope), True)
+            [received] = client.inbox(self.bob)
+            self.assertEqual(received, envelope)
+            self.assertEqual(open_message(received, "bob", self.bob_key), text)
+
+        with closing(sqlite3.connect(self.path)) as db:
+            rows = db.execute("SELECT sender, message_id, recipient, envelope FROM messages").fetchall()
+        self.assertEqual(rows, [("alice", envelope.message_id, "bob", envelope.to_json())])
+        aes_key = unwrap_key(self.bob_key, envelope.wrapped_key)
+        secrets = [
+            b"distinctive-confidential-marker", self.password.encode(), aes_key,
+            base64.b64encode(aes_key), aes_key.hex().encode(),
+            self.bob_key.export_key(format="DER"), b"PRIVATE KEY",
+            *(token.encode() for token in self.tokens.values()),
+        ]
+        storage = self.path.read_bytes()
+        console = (self.registration_log.getvalue() + output.getvalue()).encode()
+        for secret in secrets:
+            self.assertFalse(secret in storage, "Secret present in relay database")
+            self.assertFalse(secret in console, "Secret present in relay console output")
+
 
 if __name__ == "__main__":
     unittest.main()
