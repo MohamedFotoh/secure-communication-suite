@@ -156,6 +156,12 @@ class MessageTests(unittest.TestCase):
             with self.subTest(example=raw[:15]), self.assertRaises(ValueError):
                 Envelope.from_json(raw)
 
+    def test_wire_parser_rejects_oversized_input_even_when_excess_is_whitespace(self):
+        wire = self.sample.to_json().encode("utf-8")
+        self.assertEqual(Envelope.from_json(wire.ljust(128 * 1024, b" ")), self.sample)
+        with self.assertRaises(ValueError):
+            Envelope.from_json(wire.ljust(128 * 1024 + 1, b" "))
+
 
 if __name__ == "__main__":
     unittest.main()
