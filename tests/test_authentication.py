@@ -134,3 +134,17 @@ class AuthenticationTests(unittest.TestCase):
                 token, self.password, self.initial.export_key(format="DER"), expected_key_id=self.initial_id
             )
         self.assertEqual(self.service.lookup(token, "alice"), self.public_der)
+
+    def test_expiry_during_reauthentication_cancels_replacement(self):
+        token = self.register_and_login()
+
+        def advance_clock(secret, salt):
+            result = derive_key(secret, salt)
+            self.now += 1800
+            return result
+
+        with patch("secure_suite.authentication.derive_key", side_effect=advance_clock):
+            with self.assertRaises(AuthenticationError):
+                self.service.replace_key(token, self.password, self.other_der, expected_key_id=self.initial_id)
+        current = self.service.login("alice", self.password)
+        self.assertEqual(self.service.lookup(current, "alice"), self.public_der)
