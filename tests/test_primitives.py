@@ -77,3 +77,54 @@ class HashingTests(unittest.TestCase):
                 self.assertTrue(hashing.verify(content, expected))
                 self.assertFalse(hashing.verify(content + b" ", expected))
                 self.assertFalse(hashing.verify(content, expected[:-1]))
+
+
+class PublicKeyTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.private = public_key.generate_keypair()
+        cls.public = cls.private.public_key()
+
+    def test_wycheproof_rsa_oaep_vector(self):
+        # Wycheproof's PUBLIC test fixture, never used by the demo or generated accounts.
+        # rsa_oaep_3072_sha256_mgf1sha256_test.json, tcId 7, empty label.
+        # https://github.com/C2SP/wycheproof/blob/main/testvectors_v1/rsa_oaep_3072_sha256_mgf1sha256_test.json
+        p = int(
+            "00f5eca16e0e83696b0ed9ac8a812545daba55f20a964c4e6343604a7f2be286"
+            "0fce9fa16a1cc92120939deb88dff68550383ead851fac07ad1b2e8a9b2bb695"
+            "25d96ceabb7ee83ce50f08d649107f449a14521a6893f3f3c5c5a703b2fc28bf"
+            "cfe261a4f7f450558080deaeaab651c7a9ae586c1e7f5c52cda93e40aac908e4"
+            "e3357984fc116af9cbe9539bc7a8d3b351a73ea5c2413d1da2e0b448b454670a"
+            "ca89ffe73b1401e9b8554fc3f23d6c904623251a1d29962ca9b26d973345bc4c"
+            "5f",
+            16,
+        )
+        q = int(
+            "00cf25446f59cf512919ddbfcfa2d9670495ad92b6f295d61032057f9da6dbef"
+            "c4510a623c2b47a5220082a3bc42af1a144f98c9ee4fdae41be0ec501ccc94b2"
+            "b0640191099b355611160deb327e8ace018b898025ef470e4373ec1d97f669e2"
+            "98e1d845c6553c0a546ccb168d5b510dbe6018fd4ed9a3545f9bdb81968f4a6d"
+            "7c790e5c34729a8efb496086fa1300249ab8b28f38951d7bee1c127ac3c4d0bd"
+            "596edee1e9d17781dbb8227d7b5d76ce8b8bce03c5d339b9757981610848c55c"
+            "dd",
+            16,
+        )
+        e = 65537
+        d = pow(e, -1, math.lcm(p - 1, q - 1))
+        fixture = RSA.construct((p * q, e, d, p, q))
+        wrapped = bytes.fromhex(
+            "0351794ac968e26863bfa67aa4d602c725b79ca9a4cd907a9e03c7575b975bfd"
+            "99fa491b5bc3f93e1eac5b48d95090e10a29d9e4edce709c74886ee2d5067bca"
+            "bab044e239cb4c23e1ffa8a8666fbdc706ecf49225697fb6f1a095e20dcca490"
+            "90548d9fd0b8533b090823a76ce6c8c8a139a20b3e930a8d2ef8d868fd92c086"
+            "c06a86c172e40e76f9920a6de6ab2fbff2cbe029b685dbc20da94e84442050b0"
+            "128200446bf227eca935e1bfa8c89ec3454ea3a82cc792a2512d8513f2ddaf17"
+            "2e35e735ad69a5f892ad0c216e84ea9e92129d8272db269173cbc525e61fdfa5"
+            "533e2e69a4670ed95f4958c684476c208002667fc7f687260eb54d9cea88bbfe"
+            "b7b6d7aa640cf0ad0af22ecae17034c762bf832a9e8ef090926c5ad4fe6a15b6"
+            "e5ef69da001bb7fbc608bc024bcf38e157dbb57974169bdf302ec177e48d15a1"
+            "d0c919d9b8862cd91d454a96df1c720561928e282b9e922d0d8218d65b74bb74"
+            "0cb7cf7455e97a5e6bba07424382c31c37549d7f29bf7e2e23093ee861dce0ef"
+        )
+        expected = bytes.fromhex("e0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff")
+        self.assertEqual(public_key.unwrap_key(fixture, wrapped), expected)
