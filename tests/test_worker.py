@@ -1,0 +1,33 @@
+from concurrent.futures import Future
+import unittest
+
+from secure_suite.messages import KeyPinError, open_message
+from secure_suite.public_key import fingerprint, generate_keypair
+from secure_suite.worker import EncryptionWorker
+
+
+class WorkerTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.private = generate_keypair()
+        cls.public = cls.private.public_key()
+        cls.pin = fingerprint(cls.public)
+
+    def test_context_exit_drains_submitted_jobs_and_preserves_job_association(self):
+        texts = ["queued first", "ثانياً", "queued last"]
+        worker = EncryptionWorker()
+        with worker:
+            jobs = [worker.submit(text, "alice", "bob", self.public, self.pin) for text in texts]
+        for job in jobs:
+            self.assertIsInstance(job, Future)
+            self.assertTrue(job.done())
+        results = [job.result(timeout=0) for job in jobs]
+        self.assertEqual([open_message(e, "bob", self.private) for e in results], texts)
+        self.assertEqual(len({e.message_id for e in results}), len(texts))
+        self.assertEqual(len({e.nonce for e in results}), len(texts))
+        with self.assertRaises(RuntimeError):
+            worker.submit("too late", "alice", "bob", self.public, self.pin)
+
+
+if __name__ == "__main__":
+    unittest.main()
