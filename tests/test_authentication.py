@@ -113,3 +113,9 @@ class AuthenticationTests(unittest.TestCase):
         self.assertEqual(self.service.lookup(token, "alice"), self.public_der)
         self.now += 60
         self.assertEqual(self.service.resolve(self.service.login("alice", self.password)), "alice")
+
+    def test_new_registration_resets_failures_before_account_creation(self):
+        for _ in range(5):
+            with self.assertRaises(AuthenticationError):
+                self.service.login("alice", "wrong")
+        self.assertEqual(self.service.resolve(self.register_and_login()), "alice")
