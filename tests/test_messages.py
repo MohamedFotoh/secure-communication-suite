@@ -90,6 +90,27 @@ class MessageTests(unittest.TestCase):
                 envelope = seal_message("test", "alice", name, self.public, self.pin)
                 self.assertEqual(open_message(envelope, name, self.private), "test")
 
+    def test_rejects_altered_fields_wrong_recipient_and_wrong_private_key(self):
+        sample = self.sample
+        fields = {
+            "sender": "eve",
+            "message_id": "0" * 32 if sample.message_id != "0" * 32 else "1" * 32,
+            "key_id": fingerprint(self.other_private.public_key()),
+            "wrapped_key": first_byte_changed(sample.wrapped_key),
+            "nonce": first_byte_changed(sample.nonce),
+            "tag": first_byte_changed(sample.tag),
+            "ciphertext": first_byte_changed(sample.ciphertext),
+        }
+        for field, value in fields.items():
+            with self.subTest(field=field), self.assertRaises(MessageError):
+                self.read(replace(sample, **{field: value}))
+        with self.assertRaises(MessageError):
+            open_message(sample, "eve", self.private)
+        with self.assertRaises(MessageError):
+            open_message(replace(sample, recipient="eve"), "eve", self.private)
+        with self.assertRaises(MessageError):
+            open_message(sample, "bob", self.other_private)
+
 
 if __name__ == "__main__":
     unittest.main()
