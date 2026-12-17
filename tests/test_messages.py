@@ -180,6 +180,15 @@ class MessageTests(unittest.TestCase):
                 with self.subTest(field=name, variant=index), self.assertRaises(ValueError):
                     Envelope.from_json(json.dumps(dict(wire, **{name: invalid})))
 
+    def test_wire_parser_rejects_base64_with_nonzero_pad_bits(self):
+        # Both strings decode to the same bytes, but only one is canonical.
+        canonical = base64.b64encode(bytes(16)).decode("ascii")
+        noncanonical = canonical[:-3] + "B=="
+        self.assertEqual(base64.b64decode(canonical), base64.b64decode(noncanonical))
+        wire = json.loads(self.sample.to_json())
+        with self.assertRaises(ValueError):
+            Envelope.from_json(json.dumps(dict(wire, nonce=noncanonical)))
+
 
 if __name__ == "__main__":
     unittest.main()
